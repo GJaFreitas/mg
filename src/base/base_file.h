@@ -82,17 +82,18 @@ String8		file_read_cstring(Arena *arena, File file, u64 off);
 // Filesystem funcs
 
 File           file_open(AccessFlags flags, String8 path);
+File           file_open_stdout(void);
 void           file_close(File file);
 u64            file_read(File file, Rng1U64 rng, void *out_data);
 #define file_read_struct(f, off, ptr) file_read((f), r1u64((off), (off)+sizeof(*(ptr))), (ptr))
 u64            file_write(File file, Rng1U64 rng, void *data);
 FileProperties file_properties_from_file(File handle);
 FileProperties file_properties_from_file_path(String8 path);
-bool            file_flush(File file);
-bool            delete_file_at_path(String8 path);
-String8         full_path_from_path(Arena *arena, String8 path);
-bool            file_path_exists(String8 path);
-bool            folder_path_exists(String8 path);
+bool           file_flush(File file);
+bool           delete_file_at_path(String8 path);
+String8        full_path_from_path(Arena *arena, String8 path);
+bool           file_path_exists(String8 path);
+bool           folder_path_exists(String8 path);
 
 // directory iteration
 FileIter *file_iter_begin(Arena *arena, String8 path, FileIterFlags flags);

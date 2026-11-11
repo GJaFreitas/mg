@@ -529,3 +529,12 @@ String8Node		*str8_list_pop(String8List *list)
 	}
 	return node;
 }
+
+String8List		*str8_list_from_argv(Arena *arena, int argc, char **argv)
+{
+	String8List	*result = {0};
+	for EachIndex(i, (u64)argc) {
+		str8_list_push(arena, result, str8_cstring(argv[i]));
+	}
+	return result;
+}

@@ -184,5 +184,6 @@ String8Node		*str8_list_push(Arena *arena, String8List *list, String8 string);
 String8Node		*str8_list_push_node(String8List *list, String8Node *node);
 String8Node		*str8_list_push_front_node(String8List *list, String8Node *node);
 String8Node		*str8_list_pop(String8List *list);
+String8List		*str8_list_from_argv(Arena *arena, int argc, char **argv);
 
 #endif // !BASE_STRING_H

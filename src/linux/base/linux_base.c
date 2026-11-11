@@ -378,6 +378,12 @@ bool make_directory(String8 path)
 	return result;
 }
 
+File	file_open_stdout(void)
+{
+	File	handle = {{STDOUT_FILENO}};
+	return handle;
+}
+
 ///////////////////////////////////////////
 // Linux entities (Every sync mechanism) 
 
