@@ -482,22 +482,23 @@ String8Array	*str8_split(Arena *arena, String8 str, String8 separators)
 					break;
 			if (first_index && i == str.size) break;
 			if (i == str.size) goto label;
-			SLLQueuePush(string_split_queue->first, string_split_queue->first, _split_node(scratch.arena, i));
+			SLLQueuePush(string_split_queue->first, string_split_queue->last, _split_node(scratch.arena, i));
 			string_split_queue->node_count++;
 			if (first_index) first_index = false;
 		}
 		if (i == str.size) {
 		label:
-			SLLQueuePush(string_split_queue->first, string_split_queue->first, _split_node(scratch.arena, last_sep_idx));
+			SLLQueuePush(string_split_queue->first, string_split_queue->last, _split_node(scratch.arena, last_sep_idx));
 			string_split_queue->node_count++;
 		}
 		if (first_index) {
-			SLLQueuePush(string_split_queue->first, string_split_queue->first, _split_node(scratch.arena, i));
+			SLLQueuePush(string_split_queue->first, string_split_queue->last, _split_node(scratch.arena, i));
 			string_split_queue->node_count++;
 			first_index = false;
 		}
 		if (i == str.size - 1) {
-			SLLQueuePush(string_split_queue->first, string_split_queue->first, _split_node(scratch.arena, i));
+			_StringSplitQueueNode	*node = _split_node(scratch.arena, i);
+			SLLQueuePush(string_split_queue->first, string_split_queue->last, node);
 			string_split_queue->node_count++;
 			break;
 		}
