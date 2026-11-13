@@ -10,12 +10,19 @@ enum
 	UserError_PatternEndsWithBrace,
 };
 
+typedef struct
+{
+	String8			pattern;
+	StringMatchFlags	match_flags;
+}
+Pattern;
+
 typedef struct PatternNode	PatternNode;
 struct PatternNode
 {
-	PatternNode		*next;
-	String8List		pattern_list;
-	StringMatchFlags	match_flags;
+	PatternNode	*next;
+	Pattern		*patterns;
+	u32		pattern_count;
 };
 
 typedef struct
@@ -25,5 +32,7 @@ typedef struct
 	u32		node_count;
 }
 PatternList;
+
+PatternList	*build_pattern_list(Arena *arena, int argc, char **argv);
 
 #endif // !PATTERNS_H

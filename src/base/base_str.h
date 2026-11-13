@@ -160,7 +160,7 @@ f32		str8_to_float(String8 str);
 
 /////////////////////////////
 // String splitting / joining
-String8Array	str8_split(Arena *arenal, String8 str, String8 chars);
+String8Array	*str8_split(Arena *arena, String8 str, String8 separators);
 #define		str8_split_from_lit(arena, str, lit) str8_split((arena), (str), str8((lit)))
 String8		str8_list_join(Arena *arena, String8List *list, StringJoin *optional_params);
 
