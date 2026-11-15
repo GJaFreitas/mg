@@ -150,9 +150,9 @@ String32	str32(u32 *str, u64 size)
 	return result;
 }
 
-String8		str8_range(u8 *first, u8* last)
+String8		str8_range(u8 *first, u8* opl)
 {
-	String8 result = {.str = first, .size = (u64)(last - first)};
+	String8 result = {.str = first, .size = (u64)(opl - first)};
 	return result;
 }
 
@@ -161,7 +161,7 @@ String32	str32_range(u32 *first, u32* last);
 
 String8		str8_cstring(char *str)
 {
-	String8	result = {.str = (u8 *)str, .size = cstring8_length(str) - 1};
+	String8	result = {.str = (u8 *)str, .size = cstring8_length(str)};
 	return result;
 }
 
@@ -311,22 +311,22 @@ u64		str8_find_needle_reverse(String8 str, u64 start_pos, String8 needle, String
 	return str.size;
 }
 
-u64		str8_find_chr(String8 str, u64 start_pos, char ch, StringMatchFlags flags)
+u8		*str8_find_chr(String8 str, u64 start_pos, char ch, StringMatchFlags flags)
 {
 	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
 
 	if (case_insensitive) {
 		for (u64 cursor = start_pos; cursor < str.size; cursor++) {
 			if (lower_from_char(str.str[cursor]) == lower_from_char(ch))
-				return cursor;
+				return &str.str[cursor];
 		}
 	} else {
 		for (u64 cursor = start_pos; cursor < str.size; cursor++) {
 			if (str.str[cursor] == ch)
-				return cursor;
+				return &str.str[cursor];
 		}
 	}
-	return str.size;
+	return 0;
 }
 
 /////////////////
@@ -355,8 +355,9 @@ String8		str8_copy(Arena *arena, String8 str)
 {
 	String8 result;
 	result.size = str.size;
-	result.str = push_array_no_zero(arena, u8, result.size);
+	result.str = push_array_no_zero(arena, u8, result.size + 1);
 	MemoryCopy(result.str, str.str, str.size);
+	result.str[result.size] = 0;
 	return result;
 }
 
@@ -443,86 +444,32 @@ f32		str8_to_float(String8 str);
 /////////////////////////////
 // String splitting / joining
 
-typedef struct _StringSplitQueueNode	_StringSplitQueueNode;
-struct _StringSplitQueueNode
+String8List	*str8_split(Arena *arena, String8 str, String8 separators)
 {
-	_StringSplitQueueNode	*next;
-	u64			idx;
-};
+	String8List	*result = push_array(arena, String8List, 1);
+	u8	*ptr = str.str;
+	u8	*opl = str.str + str.size;
+	bool	is_split = false;
 
-typedef struct
-{
-	_StringSplitQueueNode	*first;
-	_StringSplitQueueNode	*last;
-	u64			node_count;
-}	_StringSplitQueue;
-
-internal _StringSplitQueueNode	*_split_node(Arena *arena, u64 idx)
-{
-	_StringSplitQueueNode	*node = push_array_no_zero(arena, _StringSplitQueueNode, 1);
-	node->next = 0;
-	node->idx = idx;
-	return node;
-}
-
-String8Array	*str8_split(Arena *arena, String8 str, String8 separators)
-{
-	Temp	scratch = scratch_begin(0, 0);
-
-	_StringSplitQueue	*string_split_queue = push_array(scratch.arena, _StringSplitQueue, 1);
-
-	u64	i = 0;
-	bool	first_index = true;
-	u64	last_sep_idx = 0;
-	for (; i < str.size; i++) {
-		if (str8_find_chr(separators, 0, str.str[i], 0) != str.size) {
-			last_sep_idx = i;
-			for (; i < str.size; i++)
-				if (str8_find_chr(separators, 0, str.str[i], 0) == str.size)
+	for (;ptr < opl;) {
+		u8	*first = ptr;
+		for (; ptr < opl; ptr += 1) {
+			for (u64 i = 0; i < separators.size; i++) {
+				if (*ptr == separators.str[i]) {
+					is_split = true;
 					break;
-			if (first_index && i == str.size) break;
-			if (i == str.size) goto label;
-			SLLQueuePush(string_split_queue->first, string_split_queue->last, _split_node(scratch.arena, i));
-			string_split_queue->node_count++;
-			if (first_index) first_index = false;
+				}
+			}
+			if (is_split) {
+				is_split = false;
+				break;
+			};
 		}
-		if (i == str.size) {
-		label:
-			SLLQueuePush(string_split_queue->first, string_split_queue->last, _split_node(scratch.arena, last_sep_idx));
-			string_split_queue->node_count++;
-		}
-		if (first_index) {
-			SLLQueuePush(string_split_queue->first, string_split_queue->last, _split_node(scratch.arena, i));
-			string_split_queue->node_count++;
-			first_index = false;
-		}
-		if (i == str.size - 1) {
-			_StringSplitQueueNode	*node = _split_node(scratch.arena, i);
-			SLLQueuePush(string_split_queue->first, string_split_queue->last, node);
-			string_split_queue->node_count++;
-			break;
-		}
+		String8	string = str8_range(first, ptr);
+		str8_list_push(arena, result, string);
+		ptr++;
 	}
-
-	String8Array	*string_array = push_array(arena, String8Array, 1);
-	string_array->arr = push_array_no_zero(arena, String8, string_split_queue->node_count - 1);
-	string_array->count = string_split_queue->node_count - 1;
-
-	_StringSplitQueueNode	*first_node = {0};
-	_StringSplitQueueNode	*second_node;
-	for (u64 i = 0; i < string_split_queue->node_count; i += 1) {
-		if (first_node == 0)
-			first_node = SLLQueuePop(string_split_queue->first, string_split_queue->last);
-		second_node = SLLQueuePop(string_split_queue->first, string_split_queue->last);
-
-		Rng1U64	range = rng_1u64(first_node->idx, second_node->idx);
-		string_array->arr[i] = str8_copy(arena, str8_range(str.str + range.min, str.str + range.max));
-
-		first_node = second_node;
-	}
-
-	scratch_end(scratch);
-	return string_array;
+	return result;
 }
 
 String8		str8_list_join(Arena *arena, String8List *list, StringJoin *optional_params)
@@ -617,8 +564,9 @@ String8Node		*str8_list_pop(String8List *list)
 String8List		*str8_list_from_argv(Arena *arena, int argc, char **argv)
 {
 	String8List	*result = push_array(arena, String8List, 1);
-	for EachIndex(i, (u64)argc) {
-		str8_list_push(arena, result, str8_cstring(argv[i]));
+	for (u64 i = 0; i < (u64)argc; i += 1) {
+		String8	arg_string = str8_cstring(argv[i]);
+		str8_list_push(arena, result, arg_string);
 	}
 	return result;
 }

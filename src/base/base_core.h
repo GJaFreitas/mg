@@ -12,9 +12,9 @@
 #undef global
 #undef local_persist
 
-#define internal
-#define global
-#define local_persist
+#define internal	static
+#define global		static
+#define local_persist	static
 
 #include "memfun.h"
 #include "base_types.h"

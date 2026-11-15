@@ -3,13 +3,6 @@
 
 #include "base_str.h"
 
-typedef u32	UserError;
-enum
-{
-	UserError_PatternStartsWithBrace,
-	UserError_PatternEndsWithBrace,
-};
-
 typedef struct
 {
 	String8			pattern;
