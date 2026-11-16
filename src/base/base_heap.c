@@ -228,11 +228,6 @@ void	*heapRealloc(Heap *heap, void *original, u64 new_size, bool zero)
 		}
 		u8	*src = original;
 
-		// TODO: May be worth to do a fragmentation check here to see if mem fits or not.
-		// will only do it if error happens in real scenario
-		// Ex: [ 0 0 0 1 1 1 0 0] with a request for reallocation of the 3 blocks to 4 blocks
-		// clearly theres enough space but with fp_allocation it wont be found
-
 		const u64	cpy_size = new_size > original_allocation_size ? original_allocation_size : new_size;
 		memcpy(dst, src, cpy_size);
 		heapFree(heap, original);
@@ -241,7 +236,7 @@ void	*heapRealloc(Heap *heap, void *original, u64 new_size, bool zero)
 
 	return (NULL);
 
-	// TODO: Possible memory streaming?
+	// TODO: Possible memory moving?
 	// Ex: [ 0 0 1 1 0 1 0 1 0] I want to reallocate those 2 1's into 3
 	// blocks, i could copy the first 1 into the first slot and then copy
 	// the second 1 into the 2nd slot and then have the 3rd marked as used.
