@@ -1,5 +1,7 @@
 /compile_commands.json
 
+*.rdi
+rad_proj
 mg.out
 
 # Prerequisites
