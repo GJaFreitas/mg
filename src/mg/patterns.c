@@ -57,6 +57,8 @@ internal String8Node	*flatten_from_to(Arena *arena, String8Node *start_node, Str
 // Since the pattern is split we have to join nodes when '(' starts in one and
 // ends in another, if it doesnt end we just flatten the whole node and let the
 // parsing code give the error
+//
+// TODO: Error when used provides (() wrong braces isnt working
 internal String8List	*flatten_pattern(Arena *arena, String8List *cur_pattern)
 {
 	String8List	*result = push_array(arena, String8List, 1);
@@ -77,8 +79,9 @@ internal String8List	*flatten_pattern(Arena *arena, String8List *cur_pattern)
 			size = 0;
 		}
 
-		// This node closes out
-		if (closing_brace) {
+		// This node closes out if it has ')' or if it is the last so
+		// we can emit an error later
+		if (closing_brace || node->next == 0) {
 			String8Node *new_node = flatten_from_to(arena, start_node, node, size + node->string.size);
 			SLLQueuePush(result->first, result->last, new_node);
 			size = 0;
@@ -146,12 +149,15 @@ PatternList	*build_pattern_list(Arena *arena, int argc, char **argv)
 		for (String8Node *node = cur_pattern->first; node != 0; node = node->next) {
 			String8		pattern_string = node->string;
 
+			// TODO: Better error messages pointing to where the
+			// brace should be so the user can see it easily on
+			// more complicated patterns
 			u8	*open_brace = str8_find_chr(pattern_string, 0, '(', 0);
 			if (!open_brace)
 				user_error(UserError_PatternStartsWithBrace);
 			// closing_brace is the end of the string or else there is a user error
 			u8	*closing_brace = str8_find_chr(pattern_string, 0, ')', 0);
-			if (!(closing_brace && (closing_brace - pattern_string.str + 1) == pattern_string.size))
+			if (!(closing_brace && (u64)(closing_brace - pattern_string.str + 1) == pattern_string.size))
 				user_error(UserError_PatternEndsWithBrace);
 
 			String8	options_string = str8_range(pattern_string.str, closing_brace);
