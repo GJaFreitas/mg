@@ -1,7 +1,7 @@
 project('multi threaded grep', 'c', version: '0.0.1',
   default_options: [
     'warning_level=2',
-    'buildtype=debugoptimized'
+    'buildtype=debug'
   ]
 )
 
@@ -23,6 +23,7 @@ inc_dirs = include_directories(
   'src/base',
   'src/linux',
   'src/linux/base',
+  'src/mg'
 )
 
 base_srcs = files(
@@ -46,6 +47,7 @@ linux_srcs = files(
 
 host_sources = files(
   'src/mg/entry_point.c',
+  'src/mg/patterns.c'
 )
 
 # ── Executable ────────────────────────────────────────────────────────
