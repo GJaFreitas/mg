@@ -283,21 +283,18 @@ bool	memory_is_zero(void *ptr, u64 size);
 
 // if f == nil
 // 	f = l = n
-// 	n->next = nil
 // else
 // 	l->next = n
-// 	n->next = nil
+// 	l = n
 #define SLLQueuePush_NZ(nil, f, l, n, next)		\
 	(CheckNil(nil, f) ?				\
 		(					\
-			(f) = (l) = (n),		\
-			SetNil(nil, (n)->next)		\
+			(f) = (l) = (n)			\
 		)					\
 	:						\
 		(					\
 			(l)->next = (n),		\
-			(l) = (n),			\
-			SetNil(nil, (n)->next)		\
+			(l) = (n)			\
 		)					\
 	)
 
@@ -310,8 +307,7 @@ bool	memory_is_zero(void *ptr, u64 size);
 #define SLLQueuePushFront_NZ(nil, f, l, n, next)	\
 	(CheckNil(nil, f) ?				\
 		(					\
-			(f) = (l) = (n),		\
-			SetNil(nil, (n)->next)		\
+			(f) = (l) = (n)			\
 		)					\
 	:						\
 		(					\

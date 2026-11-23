@@ -47,17 +47,20 @@ void	entry_point(int argc, char **argv)
 	WorkQueue	*wq = push_array(work_queue_arena, WorkQueue, 1);
 	wq->arena = work_queue_arena;
 	wq->cv = cond_var_alloc();
+	wq->mtx = mutex_alloc();
 
 	// Start threads, single core part is done
 	// TODO: Implement command line arg for thread count
 	u32	core_count = getSystemInfo().core_count;
-	Thread		*threads = push_array(scratch.arena, Thread, core_count);
-	ThreadParams	*params = push_array(scratch.arena, ThreadParams, core_count);
-	Barrier	barriers = barrier_alloc(core_count);
+	// BUG: This is debug, change this
+	u32	thread_count = 2;
+	Thread		*threads = push_array(scratch.arena, Thread, thread_count);
+	ThreadParams	*params = push_array(scratch.arena, ThreadParams, thread_count);
+	Barrier	barriers = barrier_alloc(thread_count);
 	u64	broadcast_value = 0;
-	for (u32 i = 0; i < core_count; i++) {
+	for (u32 i = 0; i < thread_count; i++) {
 		params[i].lctx.broadcast_memory = &broadcast_value;
-		params[i].lctx.lane_count = core_count;
+		params[i].lctx.lane_count = thread_count;
 		params[i].lctx.lane_idx = i;
 		params[i].lctx.barrier = barriers;
 		params[i].program_params.options = options;
@@ -66,7 +69,7 @@ void	entry_point(int argc, char **argv)
 		params[i].program_params.work_queue = wq;
 		threads[i] = thread_launch(thread_entry, &params[i]);
 	}
-	for (u32 i = 0; i < core_count; i++) {
+	for (u32 i = 0; i < thread_count; i++) {
 		thread_join(threads[i]);
 	}
 

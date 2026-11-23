@@ -9,6 +9,7 @@
 #include <asm-generic/errno.h>
 #include <bits/pthreadtypes.h>
 #include <dirent.h>
+#include <errno.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <sys/stat.h>
@@ -433,7 +434,7 @@ void	*lnx_thread_entry_point(void *p)
 
 bool	thread_join(Thread thread)
 {
-	if (MemoryZeroStruct(&thread)) return false;
+	if (MemoryIsZeroStruct(&thread)) return false;
 	LNX_Entity	*entity = (LNX_Entity *)thread.u64[0];
 	int	join_result = pthread_join(entity->thread.handle, 0);
 	lnx_entity_release(entity);
