@@ -97,6 +97,23 @@ void	tctx_lane_barrier_wait(void *broadcast_ptr, u64 broadcast_size, u64 broadca
 #define	lane_sync_u64(ptr, src_lane_idx) tctx_lane_barrier_wait((ptr), sizeof(*(ptr)), (src_lane_idx))
 #define	lane_range(count) range_from_n_idx_n_count_m_count(lane_idx(), lane_count(), (count))
 
+//////////
+// Mutexes
+
+Mutex	mutex_alloc(void);
+void	mutex_release(Mutex mutex);
+void	mutex_take(Mutex mutex);
+void	mutex_drop(Mutex mutex);
+
+///////////////////
+// Conditional vars
+
+CondVar	cond_var_alloc(void);
+void	cond_var_release(CondVar cv);
+bool	cond_var_wait(CondVar cv, Mutex mtx, u64 endt_us);
+void	cond_var_signal(CondVar cv);
+void	cond_var_broadcast(CondVar cv);
+
 ////////////////
 // Access Scopes
 

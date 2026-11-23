@@ -120,6 +120,51 @@
 #define NoOp               ((void)0)
 #define StaticAssert(C)    static_assert(C)
 
+#if COMPILER_MSVC
+# include <intrin.h>
+# if ARCH_X64
+#  define ins_atomic_u128_eval_cond_assign(x,k,c) (B32)_InterlockedCompareExchange128((__int64 *)(x), ((__int64 *)&(k))[1], ((__int64 *)&(k))[0], (__int64 *)(c))
+#  define ins_atomic_u64_eval(x)                  (u64)__iso_volatile_load64((__int64*)(x))
+#  define ins_atomic_u64_inc_eval(x)              _InterlockedIncrement64((__int64 *)(x))
+#  define ins_atomic_u64_dec_eval(x)              _InterlockedDecrement64((__int64 *)(x))
+#  define ins_atomic_u64_eval_assign(x,c)         _InterlockedExchange64((__int64 *)(x), (c))
+#  define ins_atomic_u64_add_eval(x,c)            _interlockedadd64((__int64 *)(x), (c))
+#  define ins_atomic_u64_eval_cond_assign(x,k,c)  _InterlockedCompareExchange64((__int64 *)(x), (k), (c))
+#  define ins_atomic_u32_eval(x)                  (U32)__iso_volatile_load32((__int32*)(x))
+#  define ins_atomic_u32_inc_eval(x)              _InterlockedIncrement((long *)(x))
+#  define ins_atomic_u32_dec_eval(x)              _InterlockedDecrement((long *)(x))
+#  define ins_atomic_u32_eval_assign(x,c)         _InterlockedExchange((long *)(x), (c))
+#  define ins_atomic_u32_eval_cond_assign(x,k,c)  _InterlockedCompareExchange((long *)(x), (k), (c))
+#  define ins_atomic_u32_add_eval(x,c)            _interlockedadd((long *)(x), (c))
+#  define ins_atomic_u8_eval_assign(x,c)          _InterlockedExchange8((char *)(x), (char)(c))
+#  define ins_atomic_u8_or(x,c)                   _InterlockedOr8((char *)(x), (char)(c))
+#  define ins_atomic_u32_or(x,c)                  _InterlockedOr((long *)(x), (long)(c))
+# else
+#  error Atomic intrinsics not defined for this compiler / architecture combination.
+# endif
+#elif COMPILER_CLANG || COMPILER_GCC
+# include <immintrin.h>
+# include <emmintrin.h>
+#  define ins_atomic_u128_eval_cond_assign(x,k,c) (B32)__atomic_compare_exchange_n((__int128 *)(x),(__int128 *)(c),*(__int128 *)(k),0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST)
+#  define ins_atomic_u64_eval(x)                  __atomic_load_n((u64 *)(x), __ATOMIC_SEQ_CST)
+#  define ins_atomic_u64_inc_eval(x)              __atomic_add_fetch((u64 *)(x), 1, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u64_dec_eval(x)              __atomic_sub_fetch((u64 *)(x), 1, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u64_eval_assign(x,c)         __atomic_exchange_n(x, c, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u64_add_eval(x,c)            __atomic_add_fetch((u64 *)(x), c, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u64_eval_cond_assign(x,k,c)  ({ u64 _new = (c); __atomic_compare_exchange_n((u64 *)(x),&_new,(k),0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST); _new; })
+#  define ins_atomic_u32_eval(x)                  __atomic_load_n(x, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u32_inc_eval(x)              __atomic_add_fetch((U32 *)(x), 1, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u32_dec_eval(x)              __atomic_sub_fetch((U32 *)(x), 1, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u32_add_eval(x,c)            __atomic_add_fetch((U32 *)(x), c, __ATOMIC_SEQ_CST)
+#  define ins_atomic_u32_eval_assign(x,c)         __atomic_exchange_n((x), (c), __ATOMIC_SEQ_CST)
+#  define ins_atomic_u32_eval_cond_assign(x,k,c)  ({ U32 _new = (c); __atomic_compare_exchange_n((U32 *)(x),&_new,(k),0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST); _new; })
+#  define ins_atomic_u8_eval_assign(x,c)          __atomic_exchange_n((x), (c), __ATOMIC_SEQ_CST)
+#  define ins_atomic_u8_or(x,c)                   __atomic_fetch_or((U8 *)(x), (U8)(c), __ATOMIC_SEQ_CST)
+#  define ins_atomic_u32_or(x,c)                  __atomic_fetch_or((U32 *)(x), (U32)(c), __ATOMIC_SEQ_CST)
+#else
+#  error Atomic intrinsics not defined for this compiler / architecture.
+#endif
+
 // For cglm
 #define X 0
 #define Y 1
@@ -204,6 +249,7 @@
 #define MemoryMatchStruct(a,b)  MemoryMatch((a),(b),sizeof(*(a)))
 #define MemoryMatchArray(a,b)   MemoryMatch((a),(b),sizeof(a))
 
+bool	memory_is_zero(void *ptr, u64 size);
 #define MemoryIsZeroStruct(ptr) memory_is_zero((ptr), sizeof(*(ptr)))
 
 
@@ -447,9 +493,7 @@ bool	commit_memory(void *ptr, u64 size);
 void	decommit_memory(void *ptr, u64 size);
 void	release_memory(void *ptr, u64 size);
 
-//////////////
-// Debug stuff
-
+// Printing to stdout
 void	print(const char *fmt, ...);
 
 //////////
@@ -457,7 +501,12 @@ void	print(const char *fmt, ...);
 
 ///////////////////////////
 // Entry point to real main
+#include "base_thread.h"
 void	main_thread_base_entry_point(int argc, char **argv);
 void	entry_point(int argc, char **argv);
+void	supplement_thread_entry_point(void (*_entry_point)(void *), void *ptr);
+Thread	thread_launch(ThreadEntryPointFunctionType *f, void *p);
+bool	thread_join(Thread thread);
+
 
 #endif // !BASE_CORE_H

@@ -7,7 +7,7 @@
 typedef struct
 {
 	u32	cwd_size;
-	char	cwd[64];
+	char	*cwd;
 }
 ProgramInfo;
 ProgramInfo	getProgramInfo(void);
@@ -16,7 +16,7 @@ void		fetchProgramInfo(void);
 /////////////////////
 // Program info stuff
 
-void	get_cwd(char cwd[64], u32 *cwd_size_ptr);
+void	get_cwd(char **cwd, u32 *cwd_size_ptr);
 
 
 #endif // !BASE_PROGRAM_CTX_H

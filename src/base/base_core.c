@@ -31,3 +31,28 @@ DenseTime	dense_time_from_date_time(DateTime date_time)
 	result += date_time.ms;
 	return(result);
 }
+
+bool	memory_is_zero(void *ptr, u64 size)
+{
+	bool	result = true;
+	// Size in chunks of 8
+	u64	count8 = (size >> 3);
+	// Rest of div by 8
+	u64	extra = (size & 0x7);
+	u64	*ptr64 = (u64*)ptr;
+	for (u64 i = 0; i < count8; i++, ptr64++) {
+		if (*ptr64) {
+			result = 0;
+			goto done;
+		}
+	}
+	u8	*ptr8 = (u8*)ptr64;
+	for (u64 i = 0; i < extra; i++, ptr8++) {
+		if (*ptr8) {
+			result = 0;
+			goto done;
+		}
+	}
+done:
+	return result;
+}

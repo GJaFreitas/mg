@@ -3,9 +3,14 @@
 #include "base_core.h"
 #include "base_math.h"
 #include "base_str.h"
+#include "base_thread.h"
 #include "base_thread_ctx.h"
 #include "base_types.h"
+#include <asm-generic/errno.h>
+#include <bits/pthreadtypes.h>
 #include <dirent.h>
+#include <pthread.h>
+#include <stdarg.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -419,6 +424,36 @@ void	lnx_entity_release(LNX_Entity *entity)
 //////////////////////////////////////////
 // Threads, barriers and other such things
 
+void	*lnx_thread_entry_point(void *p)
+{
+	LNX_Entity	*e = p;
+	supplement_thread_entry_point(e->thread.func, e->thread.ptr);
+	return 0;
+}
+
+bool	thread_join(Thread thread)
+{
+	if (MemoryZeroStruct(&thread)) return false;
+	LNX_Entity	*entity = (LNX_Entity *)thread.u64[0];
+	int	join_result = pthread_join(entity->thread.handle, 0);
+	lnx_entity_release(entity);
+	return join_result == 0;
+}
+
+Thread	thread_launch(void (*f)(void *), void *p)
+{
+	LNX_Entity	*entity = lnx_entity_alloc(LNX_EntityKind_Thread);
+	entity->thread.func = f;
+	entity->thread.ptr = p;
+	int pthread_result = pthread_create(&entity->thread.handle, 0, lnx_thread_entry_point, entity);
+	if (pthread_result == -1) {
+		lnx_entity_release(entity);
+	}
+	Thread	handle = {{0}};
+	handle.u64[0] = entity->thread.handle;
+	return handle;
+}
+
 Barrier barrier_alloc(u64 count)
 {
 	LNX_Entity	*entity = lnx_entity_alloc(LNX_EntityKind_Barrier);
@@ -446,8 +481,122 @@ void barrier_wait(Barrier barrier)
 	}
 }
 
-void	get_cwd(char cwd[64], u32 *cwd_size_ptr)
+//////////
+// Mutexes
+
+Mutex	mutex_alloc(void)
 {
-	getcwd(cwd, 64);
-	*cwd_size_ptr = cstring8_length(cwd);
+	LNX_Entity	*entity = lnx_entity_alloc(LNX_EntityKind_ConditionVariable);
+	int init_result = pthread_mutex_init(&entity->mutex_handle, 0);
+	if (init_result == -1) {
+		lnx_entity_release(entity);
+		entity = 0;
+	}
+	Mutex handle = {{(u64)entity}};
+	return handle;
+}
+
+void	mutex_release(Mutex mutex)
+{
+	if (MemoryIsZeroStruct(&mutex)) return ;
+	LNX_Entity	*entity = (LNX_Entity*)mutex.u64[0];
+	pthread_mutex_destroy(&entity->mutex_handle);
+	lnx_entity_release(entity);
+}
+
+void	mutex_take(Mutex mutex)
+{
+	if (MemoryIsZeroStruct(&mutex)) return ;
+	LNX_Entity	*entity = (LNX_Entity*)mutex.u64[0];
+	pthread_mutex_lock(&entity->mutex_handle);
+}
+
+void	mutex_drop(Mutex mutex)
+{
+	if (MemoryIsZeroStruct(&mutex)) return ;
+	LNX_Entity	*entity = (LNX_Entity*)mutex.u64[0];
+	pthread_mutex_unlock(&entity->mutex_handle);
+}
+
+///////////////////
+// Conditional vars
+
+CondVar	cond_var_alloc(void)
+{
+	LNX_Entity	*entity = lnx_entity_alloc(LNX_EntityKind_ConditionVariable);
+	pthread_condattr_t	cond_attr;
+	pthread_condattr_init(&cond_attr);
+	pthread_condattr_setclock(&cond_attr, CLOCK_MONOTONIC);
+	int init_result = pthread_cond_init(&entity->cv.cond_handle, &cond_attr);
+	pthread_condattr_destroy(&cond_attr);
+	if (init_result == -1) {
+		lnx_entity_release(entity);
+		entity = 0;
+	}
+	int init_result2 = pthread_mutex_init(&entity->cv.rwlock_mutex_handle, NULL);
+	if (init_result2 == -1) {
+		pthread_cond_destroy(&entity->cv.cond_handle);
+		lnx_entity_release(entity);
+		entity = 0;
+	}
+	CondVar	handle = {{(u64)entity}};
+	return handle;
+}
+
+void	cond_var_release(CondVar cv)
+{
+	if (MemoryIsZeroStruct(&cv)) return ;
+	LNX_Entity	*entity = (LNX_Entity*)cv.u64[0];
+	pthread_cond_destroy(&entity->cv.cond_handle);
+	pthread_mutex_destroy(&entity->cv.rwlock_mutex_handle);
+	lnx_entity_release(entity);
+}
+
+bool	cond_var_wait(CondVar cv, Mutex mtx, u64 endt_us)
+{
+	if (MemoryIsZeroStruct(&cv)) return 0;
+	if (MemoryIsZeroStruct(&mtx)) return 0;
+	LNX_Entity	*cv_ent = (LNX_Entity*)cv.u64[0];
+	LNX_Entity	*mtx_ent = (LNX_Entity*)mtx.u64[0];
+	struct timespec endt_timespec;
+	endt_timespec.tv_sec = endt_us/Million(1);
+	endt_timespec.tv_nsec = Thousand(1) * (endt_us - (endt_us/Million(1))*Million(1));
+	int	wait_result = pthread_cond_timedwait(&cv_ent->cv.cond_handle, &mtx_ent->mutex_handle, &endt_timespec);
+	return (wait_result != ETIMEDOUT);
+}
+
+void	cond_var_signal(CondVar cv)
+{
+	if (MemoryIsZeroStruct(&cv)) return ;
+	LNX_Entity	*entity = (LNX_Entity*)cv.u64[0];
+	pthread_cond_signal(&entity->cv.cond_handle);
+}
+
+void	cond_var_broadcast(CondVar cv)
+{
+	if (MemoryIsZeroStruct(&cv)) return ;
+	LNX_Entity	*entity = (LNX_Entity*)cv.u64[0];
+	pthread_cond_broadcast(&entity->cv.cond_handle);
+}
+
+//////
+// CWD
+
+void	get_cwd(char **cwd, u32 *cwd_size_ptr)
+{
+	*cwd = getcwd(NULL, 0);
+	*cwd_size_ptr = cstring8_length(*cwd);
+}
+
+// Print
+
+void	print(const char *fmt, ...)
+{
+	Temp	scratch = scratch_begin(0, 0);
+	va_list	args;
+	va_start(args, fmt);
+	String8 str = str8fv(scratch.arena, fmt, args);
+	write(STDOUT_FILENO, str.str, str.size);
+	va_end(args);
+	scratch_end(scratch);
 }

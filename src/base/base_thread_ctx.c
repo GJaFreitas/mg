@@ -11,9 +11,7 @@ TCTX	*tctx_alloc(void)
 
 	TCTX	*tctx = push_array(arena0, TCTX, 1);
 	tctx->arenas[0] = arena0;
-	for EachElement(arena_idx, tctx->arenas) {
-		tctx->arenas[arena_idx] = arena_alloc();
-	}
+	tctx->arenas[1] = arena_alloc();
 	tctx->lane_ctx.lane_count = 1;
 	return tctx;
 }

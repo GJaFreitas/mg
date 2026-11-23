@@ -161,7 +161,7 @@ PatternList	*build_pattern_list(Arena *arena, int argc, char **argv)
 				user_error(UserError_PatternEndsWithBrace);
 
 			String8	options_string = str8_range(pattern_string.str, closing_brace);
-			if (open_brace) {
+			if (open_brace != pattern_string.str) {
 				for (u64 i = 0; i < options_string.size; i += 1) {
 					if (options_string.str[i] == 'i')
 						pattern_node->patterns[real_pattern_count].match_flags |= StringMatchFlags_CaseInsensitive;

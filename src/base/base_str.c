@@ -378,9 +378,8 @@ String8		str8fv(Arena *arena, const char *fmt, va_list args)
 	va_copy(args2, args);
 	u32	total_bytes = stbsp_vsnprintf(0, 0, fmt, args);
 	String8 result;
-	result.str = push_array_no_zero(arena, u8, total_bytes);
-	result.size = stbsp_vsnprintf((char *)result.str, total_bytes, fmt, args2);
-	result.str[result.size] = 0;
+	result.str = push_array_no_zero(arena, u8, total_bytes + 1);
+	result.size = stbsp_vsnprintf((char *)result.str, total_bytes + 1, fmt, args2);
 	va_end(args2);
 	return result;
 }

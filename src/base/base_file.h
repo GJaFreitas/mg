@@ -39,7 +39,7 @@ enum {
 typedef u32 FilePropertyFlags;
 enum
 {
-  FilePropertyFlag_IsFolder = (1 << 0),
+	FilePropertyFlag_IsFolder = (1 << 0),
 };
 
 typedef struct FileProperties

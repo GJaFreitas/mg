@@ -23,7 +23,7 @@ inc_dirs = include_directories(
   'src/base',
   'src/linux',
   'src/linux/base',
-  'src/mg'
+  'src/mg',
 )
 
 base_srcs = files(
@@ -38,7 +38,7 @@ base_srcs = files(
   'src/base/base_thread.c',
   'src/base/base_thread_ctx.c',
   'src/base/base_vec.c',
-  'src/base/base_program_ctx.c'
+  'src/base/base_program_ctx.c',
 )
 
 linux_srcs = files(
@@ -47,7 +47,8 @@ linux_srcs = files(
 
 host_sources = files(
   'src/mg/entry_point.c',
-  'src/mg/patterns.c'
+  'src/mg/patterns.c',
+  'src/mg/mg.c',
 )
 
 # ── Executable ────────────────────────────────────────────────────────

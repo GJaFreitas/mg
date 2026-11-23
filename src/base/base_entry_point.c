@@ -12,3 +12,11 @@ void	main_thread_base_entry_point(int argc, char **argv)
 
 	entry_point(argc, argv);
 }
+
+void	supplement_thread_entry_point(void (*f)(void *), void *ptr)
+{
+	TCTX	*tctx = tctx_alloc();
+	tctx_select(tctx);
+	f(ptr);
+	tctx_release(tctx);
+}
