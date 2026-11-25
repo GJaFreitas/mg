@@ -49,6 +49,7 @@ host_sources = files(
   'src/mg/entry_point.c',
   'src/mg/patterns.c',
   'src/mg/mg.c',
+  'src/mg/pattern_matching.c',
 )
 
 # ── Executable ────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 #ifndef MG_H
 #define MG_H
 
+#include "base_str.h"
 #include "base_thread.h"
 #include "base_thread_ctx.h"
 #include "base_log.h"
@@ -39,9 +40,14 @@ typedef struct
 
 typedef struct
 {
+	u32		files_read;
+	u32		pattern_occurences;
+}	ThreadStorage;
+
+typedef struct
+{
 	ProgramOptions	options;
 	String8		path;
-	u64		file_count;
 	PatternList	*pattern_list;
 	WorkQueue	*work_queue;
 }	ProgramParams;
@@ -50,8 +56,10 @@ typedef struct
 {
 	ProgramParams	program_params;
 	LaneCtx		lctx;
+	Mutex		write_mutex;
 }	ThreadParams;
 
 void	thread_entry(void *p);
+void	process_file(String8 path, PatternList *pattern_list, ProgramOptions options, ThreadStorage *ts, Mutex write_mutex);
 
 #endif // !MG_H

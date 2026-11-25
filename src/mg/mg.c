@@ -4,7 +4,7 @@
 #include "base_str.h"
 #include <unistd.h>
 
-void	consume_loop(ProgramParams params, LaneCtx lctx)
+void	consume_loop(ProgramParams params, LaneCtx lctx, ThreadStorage *ts, Mutex write_mutex)
 {
 	WorkQueue	*queue = params.work_queue;
 
@@ -23,6 +23,8 @@ void	consume_loop(ProgramParams params, LaneCtx lctx)
 
 		if (queue->done_producing && file_task == 0) {
 			break ;
+		} else {
+			process_file(file_task->path, params.pattern_list, params.options, ts, write_mutex);
 		}
 
 	}
@@ -85,7 +87,14 @@ void	produce_loop(Arena *arena, ProgramParams params, LaneCtx lctx)
 					SLLQueuePush(tq->first, tq->last, create_file_task(scratch.arena, cur_path, file_info.name));
 				} else { // Else add it to the consumer queue
 					// TODO: Maybe add some matching to filenames here
-					SLLQueuePush(batch_first, batch_last, create_file_task(arena, cur_path, file_info.name));
+					FileTask	*file_task = create_file_task(arena, cur_path, file_info.name);
+					if (batch_first == 0) {
+						batch_first = file_task;
+						batch_last = batch_first;
+					} else {
+						batch_last->next = file_task;
+						batch_last = batch_last->next;
+					}
 					batch_count++;
 					if (batch_count == task_count_per_batch) break;
 				}
@@ -123,13 +132,14 @@ void	thread_entry(void *p)
 	tctx_set_thread_name(str8f(scratch.arena, "thread_%u", lctx.lane_idx));
 	lane_ctx(lctx);
 	Arena	*arena = arena_alloc();
+	ThreadStorage	ts;
 
 	if (lctx.lane_idx == 0) {
 		produce_loop(arena, params->program_params, lctx);
 	// BUG: This is debug, change this
-		// consume_loop(params->program_params, lctx);
+		// consume_loop(params->program_params, lctx, &ts, params->write_mutex);
 	} else {
-		consume_loop(params->program_params, lctx);
+		consume_loop(params->program_params, lctx, &ts, params->write_mutex);
 	}
 
 	lane_sync();

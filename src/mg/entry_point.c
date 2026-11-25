@@ -48,6 +48,7 @@ void	entry_point(int argc, char **argv)
 	wq->arena = work_queue_arena;
 	wq->cv = cond_var_alloc();
 	wq->mtx = mutex_alloc();
+	Mutex	write_mutex = mutex_alloc();
 
 	// Start threads, single core part is done
 	// TODO: Implement command line arg for thread count
@@ -67,6 +68,7 @@ void	entry_point(int argc, char **argv)
 		params[i].program_params.path = str8_copy(scratch.arena, str8_cstring(argv[1]));
 		params[i].program_params.pattern_list = pattern_list;
 		params[i].program_params.work_queue = wq;
+		params[i].write_mutex = write_mutex;
 		threads[i] = thread_launch(thread_entry, &params[i]);
 	}
 	for (u32 i = 0; i < thread_count; i++) {
