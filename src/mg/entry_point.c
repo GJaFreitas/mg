@@ -35,7 +35,7 @@ void	entry_point(int argc, char **argv)
 	get_program_options(&options, argc, argv);
 	PatternList	*pattern_list = build_pattern_list(scratch.arena, argc - 2, argv + 2);
 
-	// NOTE: Not a confusing name, it makes a lot of sense
+	// TODO: Better path recognition
 	String8	full_path_of_given_path = str8f(scratch.arena, "%.*s/%s", getProgramInfo().cwd_size, getProgramInfo().cwd, argv[1]);
 	// If the path isnt a folder
 	if (!(file_properties_from_file_path(full_path_of_given_path).flags & FilePropertyFlag_IsFolder)) {

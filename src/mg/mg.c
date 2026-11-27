@@ -1,8 +1,24 @@
 #include "mg.h"
+#include "base_arena.h"
 #include "base_core.h"
 #include "base_file.h"
 #include "base_str.h"
+#include "base_thread_ctx.h"
 #include <unistd.h>
+
+String8	write_file_output(Arena *arena, String8 filename, String8List *list)
+{
+	u64	total_size = 2 + filename.size + list->combined_size; // <filename>:\n
+	String8	final_string;
+	final_string.str = push_array_no_zero(arena, u8, total_size);
+	final_string.size = total_size;
+	u64 written = str8fsn(final_string.str, total_size, "%S:\n", filename);
+	for (String8Node *n = list->first; n != 0; n = n->next) {
+		MemoryCopy(final_string.str + written, n->string.str, n->string.size);
+		written += n->string.size;
+	}
+	return final_string;
+}
 
 void	consume_loop(ProgramParams params, LaneCtx lctx, ThreadStorage *ts, Mutex write_mutex)
 {
@@ -24,7 +40,18 @@ void	consume_loop(ProgramParams params, LaneCtx lctx, ThreadStorage *ts, Mutex w
 		if (queue->done_producing && file_task == 0) {
 			break ;
 		} else {
-			process_file(file_task->path, params.pattern_list, params.options, ts, write_mutex);
+			Temp	scratch = scratch_begin(0, 0);
+			String8List *list = process_file(scratch.arena, file_task->path, params.pattern_list, params.options, ts);
+			if (list->node_count == 0) {
+				scratch_end(scratch);
+				continue;
+			}
+			String8 final_string = write_file_output(scratch.arena, file_task->path, list);
+			DeferLoop(mutex_take(write_mutex), mutex_drop(write_mutex)) {
+				write(STDOUT_FILENO, final_string.str, final_string.size);
+				write(STDOUT_FILENO, "\n", 1);
+			}
+			scratch_end(scratch);
 		}
 
 	}
@@ -136,7 +163,7 @@ void	thread_entry(void *p)
 
 	if (lctx.lane_idx == 0) {
 		produce_loop(arena, params->program_params, lctx);
-	// BUG: This is debug, change this
+		// BUG: This is debug, change this
 		// consume_loop(params->program_params, lctx, &ts, params->write_mutex);
 	} else {
 		consume_loop(params->program_params, lctx, &ts, params->write_mutex);

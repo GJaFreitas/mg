@@ -6,6 +6,7 @@
 #include "base_types.h"
 #include "stb_sprintf.h"
 #include "memfun.h"
+#include <stdarg.h>
 
 // Taken from ryan fleury
 read_only global u8 integer_symbols[16] =
@@ -202,7 +203,7 @@ bool		str8_match_pattern(String8 str, String8 pattern, StringMatchFlags flags)
 {
 	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
 
-	const u64	max_cursor = str.size - pattern.size;
+	const u64	max_cursor = str.size >= pattern.size ? str.size - pattern.size : pattern.size - str.size;
 
 	if (case_insensitive) {
 		for (u64 cursor = 0; cursor < max_cursor; cursor++) {
@@ -372,6 +373,15 @@ String8		str8_cat(Arena *arena, String8 str1, String8 str2)
 	return result;
 }
 
+u64		str8fsn(u8 *buffer, u64 total_size, const char *fmt, ...)
+{
+	va_list	args;
+	va_start(args, fmt);
+	u64 written = stbsp_vsnprintf((char *)buffer, total_size, fmt, args);
+	va_end(args);
+	return written;
+}
+
 String8		str8fv(Arena *arena, const char *fmt, va_list args)
 {
 	va_list	args2;
@@ -523,6 +533,7 @@ String8Node		*str8_node(Arena *arena, String8 str)
 {
 	String8Node	*node = push_array_no_zero(arena, String8Node, 1);
 	node->string = str;
+	node->next = 0;
 	return node;
 }
 

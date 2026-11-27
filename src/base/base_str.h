@@ -146,6 +146,7 @@ String8		str8_copy(Arena *arena, String8 str);
 String8		str8_cat(Arena *arena, String8 str1, String8 str2);
 String8		str8f(Arena *arena, const char *fmt, ...);
 String8		str8fv(Arena *arena, const char *fmt, va_list args);
+u64		str8fsn(u8 *buffer, u64 total_size, const char *fmt, ...);
 String8		str8timefmt(Arena *arena, DateTime dt, const char *fmt);
 
 /////////////////////

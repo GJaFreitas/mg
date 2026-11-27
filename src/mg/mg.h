@@ -60,6 +60,6 @@ typedef struct
 }	ThreadParams;
 
 void	thread_entry(void *p);
-void	process_file(String8 path, PatternList *pattern_list, ProgramOptions options, ThreadStorage *ts, Mutex write_mutex);
+String8List	*process_file(Arena *arena, String8 path, PatternList *pattern_list, ProgramOptions options, ThreadStorage *ts);
 
 #endif // !MG_H
